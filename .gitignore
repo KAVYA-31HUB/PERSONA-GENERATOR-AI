@@ -1,0 +1,21 @@
+# Python temporary files
+__pycache__/
+*.py[cod]
+
+# Virtual environments and local settings
+.venv/
+venv/
+.env
+.env.*
+
+# Project backups
+PersonaLabAI_Milestone1_backup/
+PersonaLabAI_Milestone1/persona_generator_backup.py
+PersonaLabAI_Milestone1/persona_generator_milestone1_backup.py
+
+# Generated runtime data
+PersonaLabAI_Milestone1/interaction_history.csv
+PersonaLabAI_Milestone1/synthetic_job_seekers.csv
+
+# Raw datasets
+data/
