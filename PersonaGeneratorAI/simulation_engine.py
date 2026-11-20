@@ -10,7 +10,7 @@ from database.db_manager import (
     save_feedback,
     get_experiment_results
 )
-
+from persona_generator import load_personas
 def get_available_personas():
     """Load all saved synthetic personas."""
     return load_personas()
