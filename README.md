@@ -34,7 +34,7 @@ The current prototype supports persona generation, management, behavioural profi
 ```text
 PersonaLabAI/
 │
-├── PersonaLabAI_Milestone1/
+├── PersonaGeneratorAI/
 │   ├── persona_generator.py
 │   └── tests/
 │       └── test_persona_generator.py
@@ -105,7 +105,7 @@ python -m pip install pandas
 From the main project folder, run:
 
 ```powershell
-python .\PersonaLabAI_Milestone1\persona_generator.py
+python .\PersonaGeneratorAI\persona_generator.py
 ```
 
 Follow the menu displayed in the terminal to generate and manage personas, conduct synthetic interviews, and generate survey responses.
@@ -115,7 +115,7 @@ Follow the menu displayed in the terminal to generate and manage personas, condu
 From the main project folder, run:
 
 ```powershell
-python .\PersonaLabAI_Milestone1\tests\test_persona_generator.py
+python .\PersonaGeneratorAI\tests\test_persona_generator.py
 ```
 
 The automated tests cover persona generation, validation, consistency checking, saving and loading, CRUD operations, and interaction history.

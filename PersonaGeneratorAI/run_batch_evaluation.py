@@ -1,0 +1,3 @@
+from simulation_engine import run_feature_evaluation
+
+run_feature_evaluation()

@@ -10,12 +10,21 @@ venv/
 
 # Project backups
 PersonaLabAI_Milestone1_backup/
-PersonaLabAI_Milestone1/persona_generator_backup.py
-PersonaLabAI_Milestone1/persona_generator_milestone1_backup.py
+PersonaGeneratorAI/persona_generator_backup.py
+PersonaGeneratorAI/persona_generator_milestone1_backup.py
 
 # Generated runtime data
-PersonaLabAI_Milestone1/interaction_history.csv
-PersonaLabAI_Milestone1/synthetic_job_seekers.csv
+PersonaGeneratorAI/interaction_history.csv
+PersonaGeneratorAI/synthetic_job_seekers.csv
+
+# SQLite database files
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Temporary maintenance script
+PersonaGeneratorAI/cleanup_feedback.py
 
 # Raw datasets
 data/
