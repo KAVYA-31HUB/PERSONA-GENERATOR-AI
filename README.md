@@ -152,3 +152,47 @@ The dataset is not included in this repository. Users should check the dataset s
 ## Disclaimer
 
 This project is developed for educational purposes as part of the Infosys Springboard AI Virtual Internship. Synthetic personas do not represent actual individuals or real job seekers.
+
+---
+
+## Milestone 4 — Full-Stack Web Application (FastAPI + React)
+
+PersonaLab AI includes a FastAPI backend (`backend/main.py`) and a React + Vite SaaS frontend (`frontend/`) integrated with all Milestone 1–3 modules, the SQLite database (`PersonaGeneratorAI/database/personagenerator.db`), CSV datasets, and local Ollama (`llama3.2:3b`).
+
+### Architecture Overview
+
+- **Core Python Engines (`PersonaGeneratorAI/`):**
+  - `persona_generator.py` — Synthetic persona creation, validation, consistency checks, Ollama `llama3.2:3b` behavioral profiling, rule-based fallback, synthetic interviews with interaction-history memory, and 5-question surveys.
+  - `simulation_engine.py` — Rule-based product acceptance scoring (`evaluate_persona`), job discovery user journey simulation (`simulate_user_journey`), batch evaluation, and simulated feedback capture.
+  - `database/db_manager.py` — SQLite schema and persistence (`personas`, `experiments`, `simulation_results`, `feedback`).
+- **Backend API (`backend/main.py`):** FastAPI service exposing endpoints for health/Ollama verification, persona CRUD + AI preview, interviews & surveys, experiments, user journeys, feedback insights, analytics, and CSV report export.
+- **Frontend (`frontend/`):** React + Vite + React Router + Recharts dashboard covering Overview, Personas, Create Persona, Interviews & Surveys, Experiments, User Journeys, Feedback & Insights, Analytics & Reports, and System Status.
+
+### Environment Variables
+
+- Optional frontend variable in `frontend/.env`:
+  - `VITE_API_BASE_URL=http://127.0.0.1:8000` (default if omitted)
+- Local Ollama service: `http://localhost:11434` with `llama3.2:3b` pulled (`ollama pull llama3.2:3b`).
+
+### Starting the Web Application (PowerShell)
+
+1. **Start the FastAPI backend** (from the project root):
+
+```powershell
+.\.venv\Scripts\uvicorn.exe backend.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+2. **Start the React frontend** (in a second terminal):
+
+```powershell
+npm --prefix frontend run dev
+```
+
+3. Open `http://localhost:5173` in your browser.
+
+### Main Workflows
+
+- **Generate & Save Personas:** Go to **Create Persona**, fill the 5 profile sections, choose Ollama AI (`llama3.2:3b`) or Rule-Based mode, click **Generate Persona**, review the behavioral summary and source badge, then click **Save to Database & CSV**.
+- **Conduct Interviews & Surveys:** Go to **Interviews & Surveys**, select a persona, review their saved **Interaction Memory**, and ask research questions (or inspect the 5-question trait-mapped survey).
+- **Run Experiments & Journeys:** Go to **Experiments** to create and run multi-persona evaluations, or **User Journeys** to simulate and inspect step-by-step job discovery flows.
+- **Analyze Feedback & Export Reports:** Go to **Feedback & Insights** to review simulated sentiment and concerns, or **Analytics & Reports** to view cross-milestone charts, print summaries, or download CSV reports.
