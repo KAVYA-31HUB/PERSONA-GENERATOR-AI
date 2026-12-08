@@ -2,197 +2,320 @@
 
 ## Project Overview
 
-PersonaLab AI is a synthetic user generation platform developed as part of the Infosys Springboard AI Virtual Internship.
+PersonaLab AI is a synthetic user generation and product evaluation platform developed as part of the **Infosys Springboard AI Virtual Internship**.
 
-The selected application domain is **Job and Internship Discovery Platform**. The project focuses on generating fictional job-seeker personas with different backgrounds, career goals, preferences, and behavioural characteristics.
+The selected application domain is **Job and Internship Discovery Platform**. Organizations frequently conduct user research, usability testing, and product validation before launching new features, yet recruiting representative real users is often slow and costly. PersonaLab AI helps product teams generate diverse fictional job-seeker personas—complete with demographic, professional, behavioral, and psychological attributes—and simulate interviews, surveys, product evaluations, user journeys, and feedback analytics in one full-stack web workspace.
 
-The current prototype supports persona generation, management, behavioural profiling, and synthetic user interactions.
+> **Important Notice:** All personas, interview answers, evaluation scores, journeys, and feedback in PersonaLab AI are **synthetic and simulated**. They do not represent real human users or scientifically validated real-world predictions.
 
-## Features Implemented
+---
 
-- **Synthetic Persona Generation:** Creates fictional job-seeker profiles using predefined attributes and Python.
-- **AI-Based Behavioural Profiling:** Uses the locally running Llama 3.2 model through Ollama to generate behavioural summaries.
-- **Persona Validation:** Checks required fields, demographic constraints, and attribute consistency.
-- **Behaviour Consistency Checking:** Identifies possible conflicts between persona traits and generated behavioural summaries.
-- **Persona Management (CRUD):** Supports creating, viewing, updating, and deleting personas.
-- **Synthetic Interviews:** Generates responses to interview questions based on persona characteristics.
-- **Interaction Memory:** Stores interview interactions and uses previous responses as context for subsequent questions.
-- **Synthetic Surveys:** Generates survey responses based on persona traits.
-- **Automated Testing:** Includes unit tests using Python's `unittest` framework.
+## Features Implemented (Milestones 1–4)
+
+### Persona Generation & Behavioral Modeling (Milestones 1 & 2)
+- **Synthetic Persona Generation:** Creates fictional job-seeker profiles via custom 5-section input or random sampling (`persona_generator.py`).
+- **AI-Based Behavioral Profiling:** Uses the locally running pretrained **Llama 3.2 (3B)** model through **Ollama** (`llama3.2:3b`) to generate natural-language behavioral summaries, with automatic **rule-based fallback** when Ollama is unavailable.
+- **Validation & Consistency Checking:** Validates required fields, age-to-experience ranges, attribute conflicts, and consistency between traits and generated behavioral summaries (with automated AI revision if conflicts are detected).
+- **Persona Management (CRUD):** Search, filter, sort, inspect, edit, and safely delete personas, synchronized across `synthetic_job_seekers.csv` and SQLite (`personagenerator.db`).
+- **Synthetic Interviews & Interaction Memory:** Conducts first-person synthetic interviews via Ollama while retaining up to the last 5 saved turns per persona from `interaction_history.csv` as context (with rule-based keyword fallback).
+- **Synthetic Surveys:** Generates structured 5-question survey responses mapped deterministically to persona psychological traits.
+
+### Product Evaluation, Journeys & Feedback (Milestone 3)
+- **Multi-Persona Batch Evaluation:** Evaluates product or feature concepts across selected synthetic personas using rule-based scoring (`0–100`) and action outcomes (`Explore`, `Review`, or `Avoid`).
+- **User Journey Simulation:** Simulates step-by-step job discovery flows (`Discovered -> Viewed -> Evaluated -> Action`) based on trust, privacy concern, openness, and decision style, rendered as an interactive timeline.
+- **Simulated Feedback Capture & Analysis:** Categorizes simulation outcomes into `Positive`, `Neutral`, and `Negative` simulated feedback with concerns and improvement suggestions, and aggregates sentiment distributions.
+
+### Web Dashboard, Analytics & Reporting (Milestone 4)
+- **React SaaS Dashboard (`frontend/`):** Multi-page interface built with React, Vite, React Router, and Recharts.
+- **FastAPI Backend (`backend/main.py`):** Exposes REST endpoints connecting the web UI to the Milestone 1–3 Python engines, SQLite database, CSV files, and local Ollama service.
+- **Analytics & Report Export:** Displays live SQLite KPIs, experience/education/decision-style distributions, score trends, dataset inventory, browser-printable experiment summaries, and downloadable CSV reports.
+- **Live System Health Checks:** Verifies backend connectivity, SQLite database status, CSV availability, and local Ollama (`llama3.2:3b`) readiness.
+
+---
+
+## Architecture
+
+```text
++-----------------------------------+
+|      React + Vite Frontend        |
+|  (http://localhost:5173)          |
+|  React Router · Recharts · fetch  |
++-----------------+-----------------+
+                  |  HTTP / JSON REST API
+                  v
++-----------------------------------+          HTTP POST /api/generate
+|         FastAPI Backend           |  +----------------------------------+
+|       (backend/main.py)           |->|  Local Ollama Service            |
+|  (http://127.0.0.1:8000)          |  |  Model: llama3.2:3b (Pretrained) |
++-----------------+-----------------+  |  (http://localhost:11434)        |
+                  |                    +----------------------------------+
+                  |  Python module calls
+                  v
++-----------------------------------+
+|  PersonaGeneratorAI Engines       |
+|  - persona_generator.py           |
+|  - simulation_engine.py           |
+|  - database/db_manager.py         |
++-----------------+-----------------+
+                  |
+        +---------+---------+
+        v                   v
++----------------+  +---------------------------+
+| SQLite DB      |  | CSV Persistence           |
+| personagenera- |  | synthetic_job_seekers.csv |
+| tor.db         |  | interaction_history.csv   |
++----------------+  +---------------------------+
+```
+
+**Communication Boundary:** The React frontend communicates **exclusively** with the FastAPI backend over HTTP/JSON (`fetch()` in `frontend/src/api/client.js`, with a Vite `/api` proxy in `frontend/vite.config.js`). The frontend **never** connects directly to SQLite or Ollama.
+
+---
 
 ## Technologies Used
 
-- **Python** — Application logic and persona generation
-- **Ollama** — Local execution of the language model
-- **Llama 3.2 (3B)** — Pretrained language model for behavioural summaries and interview responses
-- **CSV** — Persona and interaction-history storage
-- **unittest** — Automated testing
-- **pandas** — Dataset inspection, cleaning, and analysis scripts
+- **Frontend:** React 19, Vite 8, JavaScript, React Router (`react-router-dom`), Recharts, Lucide Icons (`lucide-react`)
+- **Backend:** Python, FastAPI, Uvicorn, Pydantic
+- **Core Engines & Data Processing:** Python standard library (`csv`, `sqlite3`, `urllib.request`, `json`), `pandas` (and `pyarrow` for `.parquet` dataset preparation)
+- **Database & Storage:** SQLite (`personagenerator.db`) and CSV files (`synthetic_job_seekers.csv`, `interaction_history.csv`)
+- **Local AI:** Ollama running the pretrained **Llama 3.2 (3B)** (`llama3.2:3b`) model
+- **Testing:** Python `unittest` (`PersonaGeneratorAI/tests/test_persona_generator.py`) and ESLint (`frontend/eslint.config.js`)
+
+---
 
 ## Project Structure
 
 ```text
 PersonaLabAI/
 │
+├── backend/
+│   └── main.py                              # FastAPI REST API integrating M1–M3 engines, SQLite, & Ollama
+│
+├── frontend/
+│   ├── index.html                           # HTML entry point
+│   ├── package.json                         # Frontend dependencies and npm scripts
+│   ├── vite.config.js                       # Vite configuration and /api proxy to port 8000
+│   ├── eslint.config.js                     # ESLint configuration
+│   ├── README.md                            # Frontend-specific notes
+│   └── src/
+│       ├── main.jsx                         # React root mount
+│       ├── App.jsx                          # BrowserRouter and page routes
+│       ├── index.css                        # Global application and print styles
+│       ├── api/client.js                    # Centralized HTTP API client
+│       ├── context/                         # Global health & toast state (SystemContext.jsx, useSystem.js)
+│       ├── components/                      # Layout.jsx (sidebar/topbar) & UiPrimitives.jsx
+│       └── pages/                           # Overview, Personas, PersonaDetail, CreatePersona,
+│                                            # InterviewsSurveys, Experiments, Journeys, Feedback,
+│                                            # Reports, and SystemStatus pages
+│
 ├── PersonaGeneratorAI/
-│   ├── persona_generator.py
+│   ├── persona_generator.py                 # M1–M2 persona generation, validation, Ollama & interviews/surveys
+│   ├── simulation_engine.py                 # M3 rule-based evaluation, user journeys, & feedback simulation
+│   ├── run_batch_evaluation.py              # M3 CLI script for batch evaluation
+│   ├── run_journey_simulation.py            # M3 CLI script for journey simulation
+│   ├── run_feedback_capture.py              # M3 CLI script for feedback capture
+│   ├── analyze_feedback.py                  # M3 CLI script for feedback summary
+│   ├── test_evaluation.py                   # Evaluation test script
+│   ├── verify_feedback.py                   # Feedback verification script
+│   ├── verify_milestone3.py                 # M3 SQLite verification script
+│   ├── database/
+│   │   ├── db_manager.py                    # SQLite schema initialization & persistence helpers
+│   │   ├── inspect_persona_traits.py        # Trait inspection helper
+│   │   ├── verify_database.py               # Database table/count check
+│   │   └── test_*.py                        # Database unit/integration scripts
 │   └── tests/
-│       └── test_persona_generator.py
+│       └── test_persona_generator.py        # Automated unittest suite (15 tests)
 │
-├── 01_inspect_dataset.py
-├── 02_clean_dataset.py
-├── 03_check_dataset_quality.py
-├── 03_validate_cleaned_dataset.py
-├── 04_analyze_dataset.py
-├── 05_inspect_new_dataset.py
-├── 06_analyze_job_coverage.py
-├── 07_analyze_it_internships.py
-├── 08_inspect_india_tech_dataset.py
-├── 09_inspect_open_jobs.py
-├── 10_check_open_jobs_india.py
-├── 11_prepare_milestone2_dataset.py
-├── test_ollama.py
-│
-├── .gitignore
+├── 01_inspect_dataset.py ... 11_prepare_milestone2_dataset.py  # Dataset inspection & cleaning scripts
+├── test_ollama.py                           # Standalone Ollama connectivity test
+├── .gitignore                               # Excludes .venv, node_modules, dist, .db, generated CSVs, data/
 └── README.md
 ```
 
-Generated persona files, interaction history, backup files, and raw datasets are excluded from the repository.
+---
 
 ## Requirements
 
-- Python 3.9 or newer
-- Ollama
-- Llama 3.2 (3B) model
+- **Python:** 3.9 or newer (developed with Python 3.13)
+- **Node.js & npm:** Node.js 20.19+ or 22.12+ (Node.js 24 recommended) (developed with Node.js v24 / npm 11)
+- **Ollama:** Installed locally with the `llama3.2:3b` model pulled
 
-The core persona generator uses Python's standard library. pandas is required for the dataset processing scripts.
+---
 
-## Setup and Installation
+## Setup and Installation (PowerShell)
 
 ### 1. Clone the repository
 
-```bash
+```powershell
 git clone https://github.com/KAVYA-31HUB/PERSONA-GENERATOR-AI.git
 cd PERSONA-GENERATOR-AI
 ```
 
-### 2. Install Ollama
+*(If working on Milestone 4, switch to the `milestone4-development` branch: `git checkout milestone4-development`.)*
 
-Download and install Ollama from:
+### 2. Create and activate a Python virtual environment
 
-https://ollama.com/
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-### 3. Download the language model
+### 3. Install Python dependencies
 
-Open a terminal and run:
+> **Note:** This repository does not currently include a `requirements.txt` file. Install the backend and dataset-processing dependencies manually inside `.venv`:
 
-```bash
+```powershell
+python -m pip install fastapi uvicorn pydantic pandas pyarrow
+```
+
+*(The core CLI modules in `PersonaGeneratorAI/` use only the Python standard library; `fastapi`, `uvicorn`, and `pydantic` are required for `backend/main.py`, and `pandas`/`pyarrow` are required for the dataset scripts.)*
+
+### 4. Install frontend dependencies
+
+Frontend packages are defined in `frontend/package.json` (`react`, `react-dom`, `react-router-dom`, `recharts`, `lucide-react`, `vite`, and ESLint plugins):
+
+```powershell
+npm --prefix frontend install
+```
+
+### 5. Install Ollama and pull `llama3.2:3b`
+
+1. Download and install Ollama from https://ollama.com/
+2. Pull the pretrained model:
+
+```powershell
 ollama pull llama3.2:3b
 ```
 
-Make sure the Ollama service is running before starting the application.
-
-### 4. Install pandas
-
-For the dataset processing scripts, install pandas:
-
-```bash
-python -m pip install pandas
-```
-
-## How to Run the Project
-
-From the main project folder, run:
+3. Verify the Ollama service is running (`http://localhost:11434`):
 
 ```powershell
-python .\PersonaGeneratorAI\persona_generator.py
+ollama list
 ```
 
-Follow the menu displayed in the terminal to generate and manage personas, conduct synthetic interviews, and generate survey responses.
+*(If the service is not running, start it with `ollama serve`.)*
 
-## Running the Tests
+### 6. Initialize the local SQLite database and CSV files
 
-From the main project folder, run:
+Generated runtime data (`PersonaGeneratorAI/database/personagenerator.db`, `PersonaGeneratorAI/synthetic_job_seekers.csv`, `PersonaGeneratorAI/interaction_history.csv`) and raw datasets (`data/`) are **excluded from GitHub by `.gitignore`**.
+
+On a fresh clone, initialize the SQLite schema (`personas`, `experiments`, `simulation_results`, `feedback`) before starting the backend:
 
 ```powershell
-python .\PersonaGeneratorAI\tests\test_persona_generator.py
+.\.venv\Scripts\python.exe .\PersonaGeneratorAI\database\db_manager.py
 ```
 
-The automated tests cover persona generation, validation, consistency checking, saving and loading, CRUD operations, and interaction history.
+- If `PersonaGeneratorAI/synthetic_job_seekers.csv` already exists, `db_manager.py` imports those personas into SQLite automatically.
+- If starting empty, creating/saving personas in the web UI (or running `python .\PersonaGeneratorAI\persona_generator.py`) creates `synthetic_job_seekers.csv` and syncs records to SQLite.
+- Conducting AI interviews creates and appends to `PersonaGeneratorAI/interaction_history.csv`.
 
-## Testing the Ollama Connection
+### Environment Variables (Optional)
 
-To check whether Ollama is responding to requests, run:
-
-```powershell
-python .\test_ollama.py
-```
-
-This script sends a sample prompt to the locally running Llama 3.2 model and displays its response.
-
-## Dataset Information
-
-Job-posting datasets were explored and analysed during development to understand the job and internship discovery domain.
-
-One of the datasets evaluated was the **Global Job Postings — Multi-ATS** dataset published by NextGig-Rocks.
-
-- Dataset: https://huggingface.co/datasets/NextGig-Rocks/global-job-postings-multi-ats
-- Declared licence: CC BY 4.0
-- Licence details: https://creativecommons.org/licenses/by/4.0/
-
-The dataset is not included in this repository. Users should check the dataset source and licence before downloading or redistributing dataset files.
-
-## Current Scope and Limitations
-
-- Personas are fictional and generated using predefined attributes and Python's random selection.
-- Ollama runs a pretrained Llama 3.2 model locally. The model has not been trained or fine-tuned specifically for this project.
-- AI-generated responses may vary between runs.
-- The current implementation is a prototype. Advanced product-testing simulations, analytics, and reporting are planned for later development milestones.
-
-## Disclaimer
-
-This project is developed for educational purposes as part of the Infosys Springboard AI Virtual Internship. Synthetic personas do not represent actual individuals or real job seekers.
+- `frontend/.env` (optional):
+  - `VITE_API_BASE_URL=http://127.0.0.1:8000` (defaults to `http://127.0.0.1:8000` in `frontend/src/api/client.js` if omitted)
 
 ---
 
-## Milestone 4 — Full-Stack Web Application (FastAPI + React)
+## How to Run the Application
 
-PersonaLab AI includes a FastAPI backend (`backend/main.py`) and a React + Vite SaaS frontend (`frontend/`) integrated with all Milestone 1–3 modules, the SQLite database (`PersonaGeneratorAI/database/personagenerator.db`), CSV datasets, and local Ollama (`llama3.2:3b`).
+### Option A — Full-Stack Web Application (Recommended)
 
-### Architecture Overview
+Open **two separate PowerShell terminals** from the project root folder:
 
-- **Core Python Engines (`PersonaGeneratorAI/`):**
-  - `persona_generator.py` — Synthetic persona creation, validation, consistency checks, Ollama `llama3.2:3b` behavioral profiling, rule-based fallback, synthetic interviews with interaction-history memory, and 5-question surveys.
-  - `simulation_engine.py` — Rule-based product acceptance scoring (`evaluate_persona`), job discovery user journey simulation (`simulate_user_journey`), batch evaluation, and simulated feedback capture.
-  - `database/db_manager.py` — SQLite schema and persistence (`personas`, `experiments`, `simulation_results`, `feedback`).
-- **Backend API (`backend/main.py`):** FastAPI service exposing endpoints for health/Ollama verification, persona CRUD + AI preview, interviews & surveys, experiments, user journeys, feedback insights, analytics, and CSV report export.
-- **Frontend (`frontend/`):** React + Vite + React Router + Recharts dashboard covering Overview, Personas, Create Persona, Interviews & Surveys, Experiments, User Journeys, Feedback & Insights, Analytics & Reports, and System Status.
-
-### Environment Variables
-
-- Optional frontend variable in `frontend/.env`:
-  - `VITE_API_BASE_URL=http://127.0.0.1:8000` (default if omitted)
-- Local Ollama service: `http://localhost:11434` with `llama3.2:3b` pulled (`ollama pull llama3.2:3b`).
-
-### Starting the Web Application (PowerShell)
-
-1. **Start the FastAPI backend** (from the project root):
+**Terminal 1 — Start the FastAPI Backend (`http://127.0.0.1:8000`):**
 
 ```powershell
 .\.venv\Scripts\uvicorn.exe backend.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-2. **Start the React frontend** (in a second terminal):
+- API root: `http://127.0.0.1:8000`
+- Interactive Swagger docs: `http://127.0.0.1:8000/docs`
+
+**Terminal 2 — Start the React Frontend (`http://localhost:5173`):**
 
 ```powershell
 npm --prefix frontend run dev
 ```
 
-3. Open `http://localhost:5173` in your browser.
+Open **`http://localhost:5173`** in your browser.
 
-### Main Workflows
+### Option B — Original CLI Scripts (Milestones 1–3)
 
-- **Generate & Save Personas:** Go to **Create Persona**, fill the 5 profile sections, choose Ollama AI (`llama3.2:3b`) or Rule-Based mode, click **Generate Persona**, review the behavioral summary and source badge, then click **Save to Database & CSV**.
-- **Conduct Interviews & Surveys:** Go to **Interviews & Surveys**, select a persona, review their saved **Interaction Memory**, and ask research questions (or inspect the 5-question trait-mapped survey).
-- **Run Experiments & Journeys:** Go to **Experiments** to create and run multi-persona evaluations, or **User Journeys** to simulate and inspect step-by-step job discovery flows.
-- **Analyze Feedback & Export Reports:** Go to **Feedback & Insights** to review simulated sentiment and concerns, or **Analytics & Reports** to view cross-milestone charts, print summaries, or download CSV reports.
+```powershell
+# Interactive CLI persona generator (M1–M2)
+.\.venv\Scripts\python.exe .\PersonaGeneratorAI\persona_generator.py
+
+# Batch product evaluation, journey simulation, & feedback capture (M3)
+.\.venv\Scripts\python.exe .\PersonaGeneratorAI\run_batch_evaluation.py
+.\.venv\Scripts\python.exe .\PersonaGeneratorAI\run_journey_simulation.py
+.\.venv\Scripts\python.exe .\PersonaGeneratorAI\run_feedback_capture.py
+.\.venv\Scripts\python.exe .\PersonaGeneratorAI\analyze_feedback.py
+```
+
+---
+
+## Major Application Workflows
+
+1. **Workspace Overview (`/`):** Displays live database KPIs, persona distribution charts, evaluation score tiers, feedback sentiment breakdown, and recent simulation activity.
+2. **Personas (`/personas`, `/personas/:personaId`):** Search, filter, sort, and inspect full demographic/professional/psychological profiles, validation checks, saved interview memory, and simulation history; edit attributes or safely delete unreferenced personas.
+3. **Create Persona (`/create-persona`):** Fill the 5-section form (Basic, Professional, Behavioral, Psychological, Generation Mode), preview the behavioral summary generated via **Ollama (`llama3.2:3b`)** or **rule-based fallback** (clearly badged), and save to both CSV and SQLite.
+4. **Interviews & Surveys (`/interviews`):** Select a persona, review their last 5 saved interview turns (interaction memory), ask new interview questions via Ollama or rule-based keyword logic, or inspect the 5-question trait-mapped survey.
+5. **Experiments (`/experiments`):** Create a feature evaluation experiment, select target personas, run synchronous batch evaluation (`evaluate_persona`), compare scores and trait drivers, and capture simulated feedback.
+6. **User Journeys (`/journeys`):** Run or inspect stored job-discovery journeys (`simulate_user_journey`), filter by outcome (`Converted / Applied`, `Saved / Exploring`, `Postponed`, `Abandoned / Exited`), and trace each step on a visual timeline.
+7. **Feedback & Insights (`/feedback`):** Capture simulated feedback for pending experiments and analyze sentiment distributions, recurring concerns, and improvement suggestions.
+8. **Analytics & Reports (`/reports`):** View experiment score trends, decision-style distributions, dataset inventory, browser-printable summaries (`window.print()`), and downloadable CSV exports (`/api/reports/experiment/{id}/csv`).
+9. **Settings (`/system`):** Inspect real-time health checks for the FastAPI backend, SQLite database, CSV files, and local Ollama (`llama3.2:3b`) availability.
+
+---
+
+## AI-Generated vs. Rule-Based Functionality
+
+| Feature | Mechanism Used | Notes |
+|---|---|---|
+| Behavioral Summary | **Ollama (`llama3.2:3b`)** with **Rule-Based Fallback** | Uses pretrained Llama 3.2 via local prompts; **not trained or fine-tuned**. Falls back to `generate_behavior_profile()` if Ollama is offline. |
+| Synthetic Interviews | **Ollama (`llama3.2:3b`) + 5-Turn Memory** with **Rule-Based Fallback** | AI responses are saved to `interaction_history.csv`; rule-based fallback answers are not saved to memory. |
+| Synthetic Surveys | **Rule-Based** | Maps 5 persona traits (`privacy_concern`, `trust_in_platform`, `budget_sensitivity`, `openness_to_opportunities`, `motivation_level`) to fixed answers. |
+| Evaluation Scores (`0–100`) | **Rule-Based** | `evaluate_persona()` sums weighted trait scores; scores are simulated heuristics, not real-world probabilities. |
+| User Journeys | **Rule-Based** | `simulate_user_journey()` branches on trust, privacy, openness, and decision style. |
+| Simulated Feedback | **Rule-Based** | `generate_simulated_feedback()` maps score tiers (`>=75`, `55–74`, `<55`) to sentiment, concern, and suggestion text. |
+
+---
+
+## Running Tests and Checks
+
+```powershell
+# Persona generator unit tests (15 tests using temporary CSVs)
+.\.venv\Scripts\python.exe .\PersonaGeneratorAI\tests\test_persona_generator.py
+
+# Milestone 3 SQLite verification
+.\.venv\Scripts\python.exe .\PersonaGeneratorAI\verify_milestone3.py
+
+# Standalone Ollama connection check
+.\.venv\Scripts\python.exe .\test_ollama.py
+
+# Frontend lint & production build
+npm --prefix frontend run lint
+npm --prefix frontend run build
+```
+
+---
+
+## Dataset Information
+
+Job-posting datasets were explored and analysed during development to inform the job and internship discovery domain.
+
+One of the datasets evaluated was the **Global Job Postings — Multi-ATS** dataset published by NextGig-Rocks:
+
+- **Dataset:** https://huggingface.co/datasets/NextGig-Rocks/global-job-postings-multi-ats
+- **Declared licence:** CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+Raw dataset files (`data/`) are excluded from this repository via `.gitignore`. Users should verify the dataset source and licence before downloading or redistributing dataset files.
+
+---
+
+## Scope, Limitations, and Disclaimer
+
+- **Synthetic Data Only:** Personas, interview answers, evaluation scores, journeys, and feedback are fictional and simulated. They do not represent real job seekers or validated human research.
+- **Pretrained Model:** Ollama runs the pretrained `llama3.2:3b` model locally without custom fine-tuning; generated text may vary across runs.
+- **Batch Evaluation vs. Multi-Agent Conversation:** Experiments evaluate selected personas independently in a loop; true persona-to-persona multi-agent dialogue is not implemented.
+- **Report Export:** Supports direct **CSV download** and **browser printing** (`window.print()`); server-side PDF file generation is not implemented.
+- **Educational Purpose:** Developed for educational purposes as part of the Infosys Springboard AI Virtual Internship.
